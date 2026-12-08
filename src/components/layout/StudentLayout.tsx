@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { fetchCurrentStudent } from '../../services/studentService'
 import type { Student } from '../../types'
 import { cn } from '../../utils/cn'
+import { EvaluationRoleSwitcher } from './EvaluationRoleSwitcher'
 
 const STUDENT_NAV_ITEMS = [
   { name: 'Home', path: '/student', icon: Home, end: true },
@@ -91,7 +92,8 @@ export function StudentLayout() {
         </nav>
 
         {/* Profile & Logout */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <EvaluationRoleSwitcher />
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700">
               <User className="w-4 h-4" />

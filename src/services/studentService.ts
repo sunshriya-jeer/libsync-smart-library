@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { HACKATHON_EVALUATION_MODE } from '../config/evaluationMode'
+import { evaluationStore } from './evaluationStore'
 import { formatIstMonthYear } from '../utils/dateUtils'
 import type { Student, StudentRow, StudentStatus } from '../types'
 
@@ -58,7 +60,7 @@ export function mapRowToStudent(row: StudentRow): Student {
  * Verifies that a valid, real Supabase authenticated session exists.
  * Rejects mock sessions or unauthenticated access before database calls.
  */
-async function getAuthenticatedSession(): Promise<Session> {
+async function getAuthenticatedSession(): Promise<Session | null> {
   const {
     data: { session },
     error,
@@ -69,8 +71,13 @@ async function getAuthenticatedSession(): Promise<Session> {
     !session ||
     !session.access_token ||
     session.access_token === 'mock-token' ||
-    session.user?.id?.startsWith('mock-')
+    session.access_token === 'eval-token' ||
+    session.user?.id?.startsWith('mock-') ||
+    session.user?.id?.startsWith('eval-')
   ) {
+    if (HACKATHON_EVALUATION_MODE) {
+      return null
+    }
     throw new Error('Authentication required. Please sign in with an authenticated library account.')
   }
 
@@ -129,6 +136,7 @@ export interface UpdateStudentInput {
  */
 export async function fetchStudents(): Promise<Student[]> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.fetchStudents()
 
   const { data, error } = await supabase
     .from('students')
@@ -149,6 +157,7 @@ export async function fetchStudents(): Promise<Student[]> {
  */
 export async function createStudent(input: CreateStudentInput): Promise<Student> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.createStudent(input)
 
   const tempQrToken =
     typeof crypto !== 'undefined' && crypto.randomUUID
@@ -189,6 +198,7 @@ export async function createStudent(input: CreateStudentInput): Promise<Student>
  */
 export async function updateStudent(id: string, input: UpdateStudentInput): Promise<Student> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.updateStudent(id, input)
 
   const collegeBarcode = input.college_barcode?.trim() || null
   const email = input.email?.trim() || null
@@ -222,6 +232,7 @@ export async function updateStudent(id: string, input: UpdateStudentInput): Prom
  */
 export async function updateStudentStatus(id: string, status: StudentStatus): Promise<Student> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.updateStudentStatus(id, status)
 
   const { data, error } = await supabase
     .from('students')
@@ -255,6 +266,7 @@ export interface LinkStudentResult {
  */
 export async function fetchCurrentStudent(): Promise<Student | null> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.fetchCurrentStudent()
 
   const { data, error } = await supabase
     .from('students')

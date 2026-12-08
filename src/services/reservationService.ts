@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { HACKATHON_EVALUATION_MODE } from '../config/evaluationMode'
+import { evaluationStore } from './evaluationStore'
 import type {
   LibraryReservation,
   LibraryReservationRow,
@@ -10,7 +12,7 @@ import { extractSection } from './sessionService'
 /**
  * Verifies that a valid, real Supabase authenticated session exists.
  */
-async function getAuthenticatedSession(): Promise<Session> {
+async function getAuthenticatedSession(): Promise<Session | null> {
   const {
     data: { session },
     error,
@@ -21,8 +23,13 @@ async function getAuthenticatedSession(): Promise<Session> {
     !session ||
     !session.access_token ||
     session.access_token === 'mock-token' ||
-    session.user?.id?.startsWith('mock-')
+    session.access_token === 'eval-token' ||
+    session.user?.id?.startsWith('mock-') ||
+    session.user?.id?.startsWith('eval-')
   ) {
+    if (HACKATHON_EVALUATION_MODE) {
+      return null
+    }
     throw new Error('Authentication required. Please sign in with an authenticated library account.')
   }
 
@@ -63,6 +70,7 @@ export async function fetchActiveStudentReservation(
   studentId: string
 ): Promise<LibraryReservation | null> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.fetchActiveStudentReservation(studentId)
 
   const { data: rows, error } = await supabase
     .from('library_reservations')
@@ -124,6 +132,7 @@ export async function createStudentReservation(
   seatId: string
 ): Promise<LibraryReservation> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.createStudentReservation(studentId, seatId)
 
   // 1. Attempt atomic RPC first
   try {
@@ -268,6 +277,10 @@ export async function cancelStudentReservation(
   seatId?: string
 ): Promise<void> {
   const session = await getAuthenticatedSession()
+  if (!session) {
+    evaluationStore.cancelStudentReservation(reservationId)
+    return
+  }
 
   // 1. Try atomic RPC first
   try {
@@ -324,6 +337,10 @@ export async function expireReservation(
   seatId?: string
 ): Promise<void> {
   const session = await getAuthenticatedSession()
+  if (!session) {
+    evaluationStore.expireReservation(reservationId)
+    return
+  }
 
   // 1. Try atomic RPC first
   try {
@@ -373,6 +390,10 @@ export async function fulfillStudentReservation(
   seatId: string
 ): Promise<void> {
   const session = await getAuthenticatedSession()
+  if (!session) {
+    evaluationStore.fulfillStudentReservation(reservationId)
+    return
+  }
   const nowIso = new Date().toISOString()
 
   const { error } = await supabase

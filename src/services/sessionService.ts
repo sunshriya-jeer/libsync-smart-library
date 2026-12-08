@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { HACKATHON_EVALUATION_MODE } from '../config/evaluationMode'
+import { evaluationStore } from './evaluationStore'
 import type {
   LibrarySeat,
   LibrarySession,
@@ -95,7 +97,7 @@ export function mapRowToLibrarySession(
  * Verifies that a valid, real Supabase authenticated session exists.
  * Rejects mock sessions or unauthenticated access before database calls.
  */
-async function getAuthenticatedSession(): Promise<Session> {
+async function getAuthenticatedSession(): Promise<Session | null> {
   const {
     data: { session },
     error,
@@ -106,8 +108,13 @@ async function getAuthenticatedSession(): Promise<Session> {
     !session ||
     !session.access_token ||
     session.access_token === 'mock-token' ||
-    session.user?.id?.startsWith('mock-')
+    session.access_token === 'eval-token' ||
+    session.user?.id?.startsWith('mock-') ||
+    session.user?.id?.startsWith('eval-')
   ) {
+    if (HACKATHON_EVALUATION_MODE) {
+      return null
+    }
     throw new Error('Authentication required. Please sign in with an authenticated library account.')
   }
 
@@ -146,6 +153,7 @@ function handleDatabaseError(
  */
 export async function fetchLibrarySessions(): Promise<LibrarySession[]> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.fetchLibrarySessions()
 
   // First, fetch library_sessions ordered by entry_time descending
   const { data: sessionRows, error: sessionsError } = await supabase
@@ -241,6 +249,7 @@ export async function findStudentByCollegeBarcode(barcode: string): Promise<Stud
   }
 
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.findStudentByCollegeBarcode(trimmed)
 
   const { data, error } = await supabase
     .from('students')
@@ -268,6 +277,24 @@ export async function getActiveSessionForStudent(
   studentId: string
 ): Promise<{ session: LibrarySession; rawSession: LibrarySessionRow; seat: LibrarySeat } | null> {
   const session = await getAuthenticatedSession()
+  if (!session) {
+    const active = evaluationStore.getActiveSessionForStudent(studentId)
+    if (!active || !active.seat) return null
+    return {
+      session: active.session,
+      rawSession: {
+        id: active.session.id,
+        student_id: active.session.studentId,
+        seat_id: active.seat.id,
+        entry_time: active.session.entryTime,
+        exit_time: active.session.exitTime ?? null,
+        status: active.session.status,
+        created_at: active.session.entryTime,
+        updated_at: active.session.exitTime ?? active.session.entryTime,
+      },
+      seat: active.seat,
+    }
+  }
 
   const { data: sessionRow, error: sessionError } = await supabase
     .from('library_sessions')
@@ -333,6 +360,12 @@ export async function createLibraryEntrySession(
   reservationId?: string
 ): Promise<{ session: LibrarySession; seat: LibrarySeat }> {
   const session = await getAuthenticatedSession()
+  if (!session) {
+    if (reservationId) {
+      evaluationStore.fulfillStudentReservation(reservationId)
+    }
+    return evaluationStore.createLibraryEntrySession(studentId, seatId)
+  }
 
   // Concurrency & Safety check 1: Student has no active session
   const { data: activeExisting, error: activeCheckError } = await supabase
@@ -466,6 +499,7 @@ export async function completeLibraryExitSession(
   seatId?: string
 ): Promise<{ session: LibrarySession; seat: LibrarySeat; durationMinutes: number }> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.completeLibraryExitSession(sessionId, seatId)
 
   // Re-verify session is currently active
   const { data: currentSessionRow, error: checkError } = await supabase
@@ -579,6 +613,7 @@ export function formatScanTimestamp(isoString?: string | null): string {
  */
 export async function fetchRecentScans(limit = 10): Promise<RecentScanRecord[]> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.fetchRecentScans(limit)
 
   // Fetch recent sessions from public.library_sessions
   const fetchLimit = Math.max(limit * 2, 20)
@@ -699,6 +734,7 @@ export async function fetchStudentSessions(
   limit?: number
 ): Promise<LibrarySession[]> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.fetchStudentSessions(studentId, limit)
 
   let query = supabase
     .from('library_sessions')
@@ -801,6 +837,7 @@ export interface ActiveSessionInfo {
  */
 export async function fetchActiveSessions(): Promise<ActiveSessionInfo> {
   const session = await getAuthenticatedSession()
+  if (!session) return evaluationStore.fetchActiveSessions()
 
   const { data, error } = await supabase
     .from('library_sessions')

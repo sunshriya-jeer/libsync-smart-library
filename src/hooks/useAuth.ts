@@ -9,6 +9,11 @@ import {
 } from 'react'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { supabase } from '../services/supabase'
+import {
+  HACKATHON_EVALUATION_MODE,
+  getEvaluationRole,
+  setEvaluationRole,
+} from '../config/evaluationMode'
 
 export type AuthRole = 'admin' | 'librarian' | 'student'
 
@@ -38,6 +43,8 @@ interface AuthContextValue {
   signOut: () => Promise<string | null>
   getCurrentSession: () => Promise<Session | null>
   clearError: () => void
+  isEvaluationMode: boolean
+  switchEvaluationRole: (role: AuthRole) => void
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -252,6 +259,36 @@ function getAuthErrorMessage(error: { code?: string; status?: number; message?: 
   return error.message || fallback
 }
 
+function getEvaluationSession(role: AuthRole): { session: Session; profile: AuthProfile } {
+  const fullName =
+    role === 'admin'
+      ? 'Evaluator Admin'
+      : role === 'librarian'
+      ? 'Evaluator Librarian'
+      : 'Aarav Sharma (Demo)'
+
+  return {
+    session: {
+      access_token: 'eval-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      refresh_token: 'eval-refresh',
+      user: {
+        id: `eval-${role}-id`,
+        app_metadata: {},
+        user_metadata: { role },
+        aud: 'authenticated',
+        created_at: new Date().toISOString(),
+        email: `${role}.demo@libsync.edu`,
+      },
+    } as Session,
+    profile: {
+      role,
+      full_name: fullName,
+    },
+  }
+}
+
 function getMockSession(): { session: Session; profile: AuthProfile } | null {
   if (typeof window === 'undefined') return null
   const mockRole = (localStorage.getItem('libsync_mock_role') || sessionStorage.getItem('libsync_mock_role')) as AuthRole | null
@@ -383,13 +420,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const currentSession = await getCurrentSession()
         if (!isMounted) return
-        setSession(currentSession)
         const inRecovery = isRecoveryLocation()
-        if (inRecovery && currentSession) {
-          setIsPasswordRecovery(true)
-        }
         if (currentSession) {
+          setSession(currentSession)
+          if (inRecovery) {
+            setIsPasswordRecovery(true)
+          }
           await loadProfile(currentSession, inRecovery, { silentOnFailure: true })
+        } else if (HACKATHON_EVALUATION_MODE && !inRecovery) {
+          const evalSession = getEvaluationSession(getEvaluationRole())
+          setSession(evalSession.session)
+          setProfile(evalSession.profile)
+        } else {
+          setSession(null)
         }
       } catch {
         if (isMounted) setError('Unable to check your session.')
@@ -600,6 +643,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearError = useCallback(() => setError(null), [])
 
+  const isEvaluationMode =
+    HACKATHON_EVALUATION_MODE &&
+    (!session || session.access_token === 'eval-token' || session.user.id.startsWith('eval-'))
+
+  const switchEvaluationRole = useCallback((nextRole: AuthRole) => {
+    if (!HACKATHON_EVALUATION_MODE) return
+    setEvaluationRole(nextRole)
+    const evalSession = getEvaluationSession(nextRole)
+    setSession(evalSession.session)
+    setProfile(evalSession.profile)
+    setError(null)
+  }, [])
+
   return createElement(
     AuthContext.Provider,
     {
@@ -616,6 +672,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut,
         getCurrentSession,
         clearError,
+        isEvaluationMode,
+        switchEvaluationRole,
       },
     },
     children,

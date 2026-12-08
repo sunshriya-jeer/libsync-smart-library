@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useCurrentRoute } from '../../hooks/useNavigation'
 import { useAuth } from '../../hooks/useAuth'
 import { Badge } from '../ui/Badge'
+import { EvaluationRoleSwitcher } from './EvaluationRoleSwitcher'
 
 interface HeaderProps {
   onOpenMobileMenu: () => void
@@ -63,8 +64,9 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
         </Badge>
       </div>
 
-      {/* Right section: Search bar + Notification + Profile summary */}
-      <div className="flex items-center gap-3">
+      {/* Right section: Eval Role Switcher + Search bar + Notification + Profile summary */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <EvaluationRoleSwitcher />
         {/* Quick Search */}
         <div className="relative hidden xl:block w-64">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
