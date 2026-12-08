@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { formatIstMonthYear } from '../utils/dateUtils'
 import type { Student, StudentRow, StudentStatus } from '../types'
 
 const NUMBER_TO_YEAR_LABEL: Record<number, string> = {
@@ -48,9 +49,7 @@ export function mapRowToStudent(row: StudentRow): Student {
     profile_id: row.profile_id ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
-    joinedDate: row.created_at
-      ? new Date(row.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-      : 'Recently',
+    joinedDate: formatIstMonthYear(row.created_at, 'Recently'),
     lastVisit: undefined,
   }
 }

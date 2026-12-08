@@ -1,4 +1,5 @@
 import type { LibrarySession } from '../../types'
+import { formatIstShortDateTime } from '../../utils/dateUtils'
 
 export function formatDuration(session: LibrarySession) {
   const minutes = session.durationMinutes ?? (session.exitTime
@@ -8,5 +9,5 @@ export function formatDuration(session: LibrarySession) {
 }
 
 export function formatDateTime(value: string) {
-  return new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  return formatIstShortDateTime(value)
 }

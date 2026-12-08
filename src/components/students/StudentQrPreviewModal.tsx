@@ -55,7 +55,7 @@ export function StudentQrPreviewModal({ student, onClose }: StudentQrPreviewModa
         role="dialog"
         aria-modal="true"
         aria-labelledby="qr-preview-title"
-        className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl print:m-0 print:border-slate-300 print:shadow-none"
+        className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl print:max-h-none print:overflow-visible print:m-0 print:border-slate-300 print:shadow-none"
       >
         {/* On-screen modal header (hidden when printed) */}
         <div className="no-print flex items-center justify-between border-b border-slate-100 p-4 sm:p-5">

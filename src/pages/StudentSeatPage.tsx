@@ -28,6 +28,7 @@ import type { Student, LibrarySeat, LibrarySession, LibraryReservation } from '.
 import { Card, CardContent, CardHeader } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { formatIstDate, formatIstTime } from '../utils/dateUtils'
 
 const SECTION_DETAILS: Record<string, { name: string; floor: string; noise: string }> = {
   A: { name: 'General Reading Room', floor: 'Floor 1', noise: 'Whisper Only' },
@@ -79,8 +80,9 @@ export function StudentSeatPage() {
   const [isCancelling, setIsCancelling] = useState(false)
   const [selectedSectionFilter, setSelectedSectionFilter] = useState<'all' | 'A' | 'B' | 'C' | 'D'>('all')
 
-  // Timer Tick for live countdown
+  // Timer Tick for live countdown & active session duration
   const [, setCountdownTick] = useState(0)
+  const [, setDurationTick] = useState(0)
 
   // Initial load
   useEffect(() => {
@@ -175,6 +177,29 @@ export function StudentSeatPage() {
 
     return () => clearInterval(interval)
   }, [activeReservation])
+
+  // Periodically refresh active session duration every 30 seconds while inside
+  const activeSessionId = activeSessionInfo?.session.id
+  const activeSessionEntryTime = activeSessionInfo?.session.entryTime
+
+  useEffect(() => {
+    if (!activeSessionId || !activeSessionEntryTime) return
+
+    const refreshDuration = () => setDurationTick((t) => t + 1)
+    const interval = setInterval(refreshDuration, 30000)
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshDuration()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [activeSessionId, activeSessionEntryTime])
 
   // Seat Click Handler
   const handleSeatClick = (seat: LibrarySeat) => {
@@ -402,10 +427,10 @@ export function StudentSeatPage() {
                 <div>
                   <p className="text-slate-400 text-[10px] uppercase font-semibold">Check-in Time</p>
                   <p className="font-bold text-slate-800">
-                    {new Date(activeSessionInfo.session.entryTime).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {formatIstTime(activeSessionInfo.session.entryTime, '—')}
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    {formatIstDate(activeSessionInfo.session.entryTime, {}, '')}
                   </p>
                 </div>
                 <div>
@@ -567,7 +592,7 @@ export function StudentSeatPage() {
         />
         <CardContent className="space-y-6">
           {/* Section Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80 w-fit">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80 w-full sm:w-fit">
             {(['all', 'A', 'B', 'C', 'D'] as const).map((sec) => {
               const label = sec === 'all' ? 'All Sections' : `Section ${sec}`
               const count =
@@ -699,7 +724,7 @@ export function StudentSeatPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-reservation-title"
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-slate-100 bg-slate-50/70 p-5">

@@ -8,7 +8,7 @@ export function AppLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 font-sans">
+    <div className="min-h-screen flex bg-slate-50 text-slate-900 font-sans overflow-x-hidden">
       {/* Permanent Desktop Sidebar */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:z-30 lg:flex lg:flex-col pointer-events-none [&>*]:pointer-events-auto">
         <Sidebar />

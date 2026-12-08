@@ -39,11 +39,11 @@ export function ScannerViewport({
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Workflow Mode
           </span>
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+          <div className="grid w-full grid-cols-3 rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => onModeChange('auto')}
-              className={`rounded-md px-3 py-1 font-medium transition-all ${
+              className={`truncate rounded-md px-2 py-1.5 font-medium transition-all sm:px-3 sm:py-1 ${
                 mode === 'auto'
                   ? 'bg-white text-indigo-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -54,24 +54,24 @@ export function ScannerViewport({
             <button
               type="button"
               onClick={() => onModeChange('entry')}
-              className={`rounded-md px-3 py-1 font-medium transition-all ${
+              className={`truncate rounded-md px-2 py-1.5 font-medium transition-all sm:px-3 sm:py-1 ${
                 mode === 'entry'
                   ? 'bg-white text-indigo-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Check-In (Entry)
+              Check-In
             </button>
             <button
               type="button"
               onClick={() => onModeChange('exit')}
-              className={`rounded-md px-3 py-1 font-medium transition-all ${
+              className={`truncate rounded-md px-2 py-1.5 font-medium transition-all sm:px-3 sm:py-1 ${
                 mode === 'exit'
                   ? 'bg-white text-indigo-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Check-Out (Exit)
+              Check-Out
             </button>
           </div>
         </div>
@@ -118,7 +118,7 @@ export function ScannerViewport({
         {/* Barcode Quick Select & Manual Input Form */}
         <div className="mt-5 space-y-3 border-t border-slate-100 pt-5">
           {studentsWithBarcodes.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
               <label htmlFor="student-barcode-select" className="text-xs font-medium text-slate-500 shrink-0">
                 Quick Select Student:
               </label>
@@ -132,7 +132,7 @@ export function ScannerViewport({
                     onManualCodeChange(bc)
                   }
                 }}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
               >
                 <option value="">Select registered student with barcode...</option>
                 {studentsWithBarcodes.map((s) => (

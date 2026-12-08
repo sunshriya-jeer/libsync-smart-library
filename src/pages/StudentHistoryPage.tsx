@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { fetchCurrentStudent } from '../services/studentService'
 import { fetchStudentSessions } from '../services/sessionService'
 import type { LibrarySession } from '../types'
+import { formatIstDate, formatIstTime } from '../utils/dateUtils'
 
 const ZONE_DESCRIPTIONS: Record<string, string> = {
   A: 'General Reading',
@@ -193,21 +194,12 @@ export function StudentHistoryPage() {
           ) : (
             <div className="divide-y divide-slate-100">
               {sessions.map((ses) => {
-                const entryDate = new Date(ses.entryTime)
-                const formattedDate = !isNaN(entryDate.getTime())
-                  ? entryDate.toLocaleDateString(undefined, {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })
-                  : 'Recent'
-                const formattedTime = !isNaN(entryDate.getTime())
-                  ? entryDate.toLocaleTimeString(undefined, {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
-                  : '—'
+                const formattedDate = formatIstDate(
+                  ses.entryTime,
+                  { includeWeekday: true, includeYear: true },
+                  'Recent'
+                )
+                const formattedTime = formatIstTime(ses.entryTime, '—')
 
                 return (
                   <div key={ses.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

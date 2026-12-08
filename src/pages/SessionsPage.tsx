@@ -9,11 +9,12 @@ import { SessionDetailsModal } from '../components/sessions/SessionDetailsModal'
 import { SessionFilters } from '../components/sessions/SessionFilters'
 import { SessionSummaryCards } from '../components/sessions/SessionSummaryCards'
 import { SessionTable } from '../components/sessions/SessionTable'
-import { fetchLibrarySessions } from '../services/sessionService'
+import { completeLibraryExitSession, fetchLibrarySessions } from '../services/sessionService'
+import { getIstDateKey } from '../utils/dateUtils'
 
 const PAGE_SIZE = 10
-const TODAY = new Date().toISOString().slice(0, 10)
-const SEVEN_DAYS_AGO = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+const TODAY = getIstDateKey() ?? ''
+const SEVEN_DAYS_AGO = getIstDateKey(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)) ?? ''
 
 export function SessionsPage() {
   const [sessions, setSessions] = useState<LibrarySession[]>([])
@@ -26,6 +27,8 @@ export function SessionsPage() {
   const [page, setPage] = useState(1)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
   const [pendingExit, setPendingExit] = useState<LibrarySession | null>(null)
+  const [isExiting, setIsExiting] = useState(false)
+  const [exitError, setExitError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState('')
 
   const loadSessionsData = async () => {
@@ -90,7 +93,7 @@ export function SessionsPage() {
       )
     const matchesStatus = status === 'all' || session.status === status
     const matchesSection = section === 'all' || session.section === section
-    const sessionDate = session.entryTime.slice(0, 10)
+    const sessionDate = getIstDateKey(session.entryTime) ?? ''
     const matchesDate =
       dateRange === 'all' ||
       (dateRange === 'today' ? sessionDate === TODAY : sessionDate >= SEVEN_DAYS_AGO)
@@ -123,22 +126,51 @@ export function SessionsPage() {
     setPage(1)
   }
 
-  const markExit = () => {
-    if (!pendingExit || pendingExit.status !== 'active') return
-    const exitTime = new Date().toISOString()
-    const durationMinutes = Math.max(
-      0,
-      Math.floor((new Date(exitTime).getTime() - new Date(pendingExit.entryTime).getTime()) / 60000)
-    )
-    setSessions((currentSessions) =>
-      currentSessions.map((session) =>
-        session.id === pendingExit.id
-          ? { ...session, status: 'completed', exitTime, durationMinutes }
-          : session
-      )
-    )
+  const handleOpenExitModal = (session: LibrarySession) => {
+    setExitError(null)
+    setPendingExit(session)
+  }
+
+  const handleCloseExitModal = () => {
+    if (isExiting) return
     setPendingExit(null)
-    setSuccessMessage(`${pendingExit.studentName}'s session was marked complete.`)
+    setExitError(null)
+  }
+
+  const markExit = async () => {
+    if (!pendingExit || pendingExit.status !== 'active' || isExiting) return
+
+    const targetSession = pendingExit
+    const targetSeatId = targetSession.seatId ?? targetSession.seat_id
+
+    try {
+      setIsExiting(true)
+      setExitError(null)
+      setSuccessMessage('')
+
+      const { session: completedSession } = await completeLibraryExitSession(
+        targetSession.id,
+        targetSeatId
+      )
+
+      setSessions((currentSessions) =>
+        currentSessions.map((session) =>
+          session.id === targetSession.id ? completedSession : session
+        )
+      )
+      setPendingExit(null)
+      setSuccessMessage(`${targetSession.studentName}'s session was marked complete.`)
+      await loadSessionsData()
+    } catch (err: unknown) {
+      console.error('[SessionsPage] Failed to mark session exit:', err)
+      setExitError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to record session exit in the database. Please try again.'
+      )
+    } finally {
+      setIsExiting(false)
+    }
   }
 
   return (
@@ -254,7 +286,7 @@ export function SessionsPage() {
             <SessionTable
               sessions={pageSessions}
               onView={(session) => setSelectedSessionId(session.id)}
-              onMarkExit={setPendingExit}
+              onMarkExit={handleOpenExitModal}
             />
             <div className="md:hidden">
               <div className="divide-y divide-slate-100">
@@ -263,7 +295,7 @@ export function SessionsPage() {
                     key={session.id}
                     session={session}
                     onView={(currentSession) => setSelectedSessionId(currentSession.id)}
-                    onMarkExit={setPendingExit}
+                    onMarkExit={handleOpenExitModal}
                   />
                 ))}
               </div>
@@ -283,8 +315,10 @@ export function SessionsPage() {
       {pendingExit && (
         <ExitConfirmation
           session={pendingExit}
-          onCancel={() => setPendingExit(null)}
-          onConfirm={markExit}
+          isSubmitting={isExiting}
+          error={exitError}
+          onCancel={handleCloseExitModal}
+          onConfirm={() => void markExit()}
         />
       )}
     </div>
@@ -296,4 +330,69 @@ function EmptyState({ isFiltered, onClear }: { isFiltered: boolean; onClear: () 
 
 function Pagination({ page, pageCount, resultCount, onPrevious, onNext }: { page: number; pageCount: number; resultCount: number; onPrevious: () => void; onNext: () => void }) { return <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/40 px-5 py-3 sm:px-6"><span className="text-xs text-slate-500">{resultCount ? `Showing ${(page - 1) * PAGE_SIZE + 1}-${Math.min(page * PAGE_SIZE, resultCount)} of ${resultCount}` : 'No results'}</span><div className="flex items-center gap-2"><Button variant="outline" size="sm" icon={<ChevronLeft className="h-3.5 w-3.5" />} onClick={onPrevious} disabled={page === 1}>Previous</Button><span className="min-w-16 text-center text-xs font-medium text-slate-600">{page} / {pageCount}</span><Button variant="outline" size="sm" icon={<ChevronRight className="h-3.5 w-3.5" />} onClick={onNext} disabled={page === pageCount}>Next</Button></div></div> }
 
-function ExitConfirmation({ session, onCancel, onConfirm }: { session: LibrarySession; onCancel: () => void; onConfirm: () => void }) { return <div className="fixed inset-0 z-50 flex items-center justify-center p-4"><button type="button" className="absolute inset-0 bg-slate-900/40 backdrop-blur-2xs" onClick={onCancel} aria-label="Close exit confirmation" /><div role="dialog" aria-modal="true" aria-labelledby="exit-confirmation-title" className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"><div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><LogOut className="h-5 w-5" /></div><div><h2 id="exit-confirmation-title" className="font-semibold text-slate-900">Mark session exit?</h2><p className="mt-1 text-sm leading-relaxed text-slate-500">Complete {session.studentName}'s active session at seat {session.seatNumber}. The duration will be calculated locally.</p></div></div><div className="mt-6 flex justify-end gap-2"><Button variant="outline" size="md" onClick={onCancel}>Cancel</Button><Button variant="primary" size="md" onClick={onConfirm}>Mark Exit</Button></div></div></div> }
+function ExitConfirmation({
+  session,
+  isSubmitting,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  session: LibrarySession
+  isSubmitting: boolean
+  error: string | null
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-2xs"
+        onClick={onCancel}
+        disabled={isSubmitting}
+        aria-label="Close exit confirmation"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="exit-confirmation-title"
+        className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+      >
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <LogOut className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 id="exit-confirmation-title" className="font-semibold text-slate-900">
+              Mark session exit?
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">
+              Complete {session.studentName}'s active session at seat {session.seatNumber} and mark
+              the seat as free.
+            </p>
+          </div>
+        </div>
+        {error && (
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <span>{error}</span>
+          </div>
+        )}
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="outline" size="md" onClick={onCancel} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            icon={isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : undefined}
+            onClick={onConfirm}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Marking Exit...' : 'Mark Exit'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

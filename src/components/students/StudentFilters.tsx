@@ -52,9 +52,9 @@ export function StudentFilters({
         </div>
 
         {/* Filter controls row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex items-center gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex items-center gap-2.5">
           {/* Department filter */}
-          <div className="min-w-[150px]">
+          <div className="min-w-0 lg:min-w-[150px]">
             <select
               value={department}
               onChange={(e) => onDepartmentChange(e.target.value)}
@@ -70,7 +70,7 @@ export function StudentFilters({
           </div>
 
           {/* Academic Year filter */}
-          <div className="min-w-[120px]">
+          <div className="min-w-0 lg:min-w-[120px]">
             <select
               value={year}
               onChange={(e) => onYearChange(e.target.value)}
@@ -86,7 +86,7 @@ export function StudentFilters({
           </div>
 
           {/* Status filter */}
-          <div className="min-w-[125px]">
+          <div className="min-w-0 lg:min-w-[125px]">
             <select
               value={status}
               onChange={(e) => onStatusChange(e.target.value)}
@@ -103,7 +103,7 @@ export function StudentFilters({
 
           {/* Reset Filters action */}
           {isFiltered && (
-            <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+            <div className="sm:col-span-3 lg:col-span-1">
               <Button
                 variant="ghost"
                 size="sm"

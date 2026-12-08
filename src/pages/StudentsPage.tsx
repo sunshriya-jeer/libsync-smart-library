@@ -363,7 +363,7 @@ export function StudentsPage() {
           <EmptyState onClear={clearFilters} isFiltered={isFiltered} />
         )}
 
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/40 px-5 py-3 text-xs text-slate-500 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/40 px-4 py-3 text-xs text-slate-500 sm:px-6">
           <span className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-slate-400" />{insideCount} currently inside</span>
           <span className="font-mono text-slate-400">{isLoading ? 'Connecting...' : `${students.length} database records`}</span>
         </div>
@@ -451,7 +451,7 @@ interface StudentActionsProps {
 function ActionButtons({ student, onView, onEdit, onQr, onToggle }: StudentActionsProps) {
   const nextStatus: StudentStatus = student.status === 'inactive' ? 'active' : 'inactive'
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
+    <div className="flex flex-wrap items-center justify-start gap-1.5 md:justify-end">
       <Button variant="ghost" size="sm" icon={<Eye className="h-3.5 w-3.5" />} onClick={() => onView(student)}>View</Button>
       <Button variant="ghost" size="sm" icon={<Edit3 className="h-3.5 w-3.5" />} onClick={() => onEdit(student)}>Edit</Button>
       <Button variant="ghost" size="sm" icon={<QrCode className="h-3.5 w-3.5" />} onClick={() => onQr(student)}>QR</Button>

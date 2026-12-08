@@ -65,7 +65,7 @@ export function StudentDetailsModal({ student, onClose }: StudentDetailsModalPro
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button type="button" className="absolute inset-0 bg-slate-900/40 backdrop-blur-2xs" onClick={onClose} aria-label="Close student details" />
-      <div role="dialog" aria-modal="true" aria-labelledby="student-details-title" className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="student-details-title" className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-start justify-between border-b border-slate-100 bg-slate-50/60 p-5 sm:p-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Student profile</p>

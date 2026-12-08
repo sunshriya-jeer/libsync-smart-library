@@ -33,11 +33,11 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-slate-100',
+        'flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 p-4 sm:p-6 border-b border-slate-100',
         className
       )}
     >
-      <div>
+      <div className="min-w-0">
         <h3 className="font-semibold text-slate-900 text-base sm:text-lg tracking-tight">
           {title}
         </h3>

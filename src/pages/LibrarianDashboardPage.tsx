@@ -26,6 +26,7 @@ import {
   type RecentScanRecord,
 } from '../services/sessionService'
 import { cn } from '../utils/cn'
+import { isSameIstDay } from '../utils/dateUtils'
 
 export function LibrarianDashboardPage() {
   const [seats, setSeats] = useState<LibrarySeat[]>([])
@@ -151,15 +152,7 @@ export function LibrarianDashboardPage() {
   const studentsInside = activeInsideCount ?? uniqueStudentsFromSessions
 
   const today = new Date()
-  const todayVisits = sessions.filter((s) => {
-    if (!s.entryTime) return false
-    const entryDate = new Date(s.entryTime)
-    return (
-      entryDate.getFullYear() === today.getFullYear() &&
-      entryDate.getMonth() === today.getMonth() &&
-      entryDate.getDate() === today.getDate()
-    )
-  }).length
+  const todayVisits = sessions.filter((s) => isSameIstDay(s.entryTime, today)).length
 
   const capacityStatusText =
     freeSeats === 0 ? 'Full' : freeSeats <= 5 ? 'Limited' : 'Optimal'

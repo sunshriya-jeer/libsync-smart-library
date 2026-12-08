@@ -46,7 +46,7 @@ export function StudentLayout() {
   const studentSubtitle = student?.student_id ? `${student.student_id}` : 'Library Pass'
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans pb-20 md:pb-0">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans pb-20 md:pb-0 overflow-x-hidden">
       {/* Top Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Brand */}
@@ -134,7 +134,7 @@ export function StudentLayout() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all min-w-[64px]',
+                  'flex flex-1 min-w-0 flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all',
                   isActive
                     ? 'text-indigo-600 font-bold'
                     : 'text-slate-400 hover:text-slate-700 font-medium'

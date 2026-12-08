@@ -3,6 +3,7 @@ import { Users, Armchair, UserCheck, BookOpen } from 'lucide-react'
 import { StatCard } from '../ui/StatCard'
 import { fetchSeats } from '../../services/seatService'
 import { fetchLibrarySessions, fetchActiveSessions } from '../../services/sessionService'
+import { isSameIstDay } from '../../utils/dateUtils'
 
 export interface DashboardStatsProps {
   studentsInside?: number
@@ -68,16 +69,7 @@ export function DashboardStats({
           if (sessionsRes.status === 'fulfilled') {
             const sessions = sessionsRes.value
             const today = new Date()
-            const visits = sessions.filter((s) => {
-              const entry = s.entryTime || s.entry_time
-              if (!entry) return false
-              const d = new Date(entry)
-              return (
-                d.getFullYear() === today.getFullYear() &&
-                d.getMonth() === today.getMonth() &&
-                d.getDate() === today.getDate()
-              )
-            }).length
+            const visits = sessions.filter((s) => isSameIstDay(s.entryTime || s.entry_time, today)).length
             setInternalVisits(visits)
           }
 

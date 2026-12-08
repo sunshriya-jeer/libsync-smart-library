@@ -132,7 +132,7 @@ export function AddStudentModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-student-title"
-        className="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200/90 overflow-hidden animate-in fade-in-95 zoom-in-95 duration-150"
+        className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl border border-slate-200/90 animate-in fade-in-95 zoom-in-95 duration-150"
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-slate-100 bg-slate-50/50">

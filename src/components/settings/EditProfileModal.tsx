@@ -30,7 +30,7 @@ export function EditProfileModal({ profile, onClose, onSave }: EditProfileModalP
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button type="button" className="absolute inset-0 bg-slate-900/40 backdrop-blur-2xs" onClick={onClose} aria-label="Close profile editor" />
-      <div role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 p-5">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">

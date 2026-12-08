@@ -43,6 +43,8 @@ export interface LibrarySession {
   student_id?: string
   studentName: string
   department: string
+  seatId?: string
+  seat_id?: string
   seatNumber: string
   section: 'A' | 'B' | 'C' | 'D'
   entryTime: string

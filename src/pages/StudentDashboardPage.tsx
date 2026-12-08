@@ -26,6 +26,7 @@ import type { Student, LibrarySession, LibrarySeat } from '../types'
 import { Card, CardContent, CardHeader } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
+import { formatIstDate, formatIstShortDateTime, formatIstTime } from '../utils/dateUtils'
 
 const ZONE_CONFIG: { code: 'A' | 'B' | 'C' | 'D'; name: string; desc: string }[] = [
   { code: 'A', name: 'Zone A - General Reading', desc: 'General Reading' },
@@ -98,14 +99,28 @@ export function StudentDashboardPage() {
     }
   }, [])
 
-  // Periodically refresh active duration display every 30 seconds if inside
+  // Periodically refresh active duration display every 30 seconds while an active session exists
+  const activeSessionId = activeSessionInfo?.session.id
+  const activeSessionEntryTime = activeSessionInfo?.session.entryTime
+
   useEffect(() => {
-    if (!activeSessionInfo) return
-    const interval = setInterval(() => {
-      setTick((t) => t + 1)
-    }, 30000)
-    return () => clearInterval(interval)
-  }, [activeSessionInfo])
+    if (!activeSessionId || !activeSessionEntryTime) return
+
+    const refreshDuration = () => setTick((t) => t + 1)
+    const interval = setInterval(refreshDuration, 30000)
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshDuration()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [activeSessionId, activeSessionEntryTime])
 
   const handleRetry = () => {
     setIsLoading(true)
@@ -193,13 +208,8 @@ export function StudentDashboardPage() {
     ? calculateDurationMinutes(currentSession.entryTime)
     : 0
 
-  const entryDate = currentSession?.entryTime ? new Date(currentSession.entryTime) : null
-  const entryTimeFormatted = entryDate
-    ? entryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : '—'
-  const entryDateFormatted = entryDate
-    ? entryDate.toLocaleDateString([], { month: 'short', day: 'numeric' })
-    : '—'
+  const entryTimeFormatted = formatIstTime(currentSession?.entryTime, '—')
+  const entryDateFormatted = formatIstDate(currentSession?.entryTime, {}, '—')
 
   const activeZoneConfig = currentSeat
     ? ZONE_CONFIG.find((z) => z.code === currentSeat.section)
@@ -461,14 +471,7 @@ export function StudentDashboardPage() {
                       </p>
                       <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
                         <MapPin className="w-3 h-3 text-slate-400" />
-                        <span>
-                          {new Date(ses.entryTime).toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
+                        <span>{formatIstShortDateTime(ses.entryTime)}</span>
                       </p>
                     </div>
                   </div>

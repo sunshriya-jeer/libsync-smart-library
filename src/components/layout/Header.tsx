@@ -109,7 +109,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           </button>
         </div>
         {notificationOpen && (
-          <div className="absolute right-4 top-14 z-30 w-64 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600 shadow-lg" role="status">
+          <div className="absolute right-4 top-14 z-30 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600 shadow-lg" role="status">
             Notifications are UI-only in this frontend milestone.
           </div>
         )}

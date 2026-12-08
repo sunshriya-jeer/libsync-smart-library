@@ -8,15 +8,21 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ isOpen, onClose }: MobileNavProps) {
-  // Close drawer on ESC key
+  // Close drawer on ESC key & lock background scroll while open
   useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden'
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onClose()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [isOpen, onClose])
 
   if (!isOpen) return null
@@ -31,7 +37,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
       />
 
       {/* Drawer Container */}
-      <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white shadow-xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
+      <div className="fixed inset-y-0 left-0 w-[85vw] max-w-xs bg-white shadow-xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
         <div className="absolute top-4 right-4 z-20">
           <button
             type="button"

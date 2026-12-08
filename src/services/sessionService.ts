@@ -78,6 +78,8 @@ export function mapRowToLibrarySession(
     student_id: row.student_id,
     studentName,
     department,
+    seatId: row.seat_id,
+    seat_id: row.seat_id,
     seatNumber,
     section,
     entryTime: row.entry_time,
@@ -461,7 +463,7 @@ export async function createLibraryEntrySession(
  */
 export async function completeLibraryExitSession(
   sessionId: string,
-  seatId: string
+  seatId?: string
 ): Promise<{ session: LibrarySession; seat: LibrarySeat; durationMinutes: number }> {
   const session = await getAuthenticatedSession()
 
@@ -479,6 +481,11 @@ export async function completeLibraryExitSession(
 
   if (currentSessionRow.status !== 'active') {
     throw new Error('This library session has already been completed.')
+  }
+
+  const targetSeatId = seatId?.trim() || currentSessionRow.seat_id
+  if (!targetSeatId) {
+    throw new Error('Associated seat ID was not found for this library session.')
   }
 
   const exitTime = new Date().toISOString()
@@ -509,7 +516,7 @@ export async function completeLibraryExitSession(
       updated_at: exitTime,
     })
     .setHeader('Authorization', `Bearer ${session.access_token}`)
-    .eq('id', seatId)
+    .eq('id', targetSeatId)
     .select()
     .single()
 
