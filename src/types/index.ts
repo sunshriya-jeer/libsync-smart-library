@@ -138,7 +138,7 @@ export interface LibrarySessionRow {
   id: string
   student_id: string
   seat_id: string
-  entry_time: string
+  entry_time: string | null
   exit_time: string | null
   status: string
   created_at: string

@@ -8,6 +8,7 @@ export function formatDuration(session: LibrarySession) {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
 
-export function formatDateTime(value: string) {
+export function formatDateTime(value?: string | null) {
+  if (!value) return '—'
   return formatIstShortDateTime(value)
 }

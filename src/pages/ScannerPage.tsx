@@ -145,8 +145,12 @@ export function ScannerPage() {
   }
 
   // Barcode Submission & Verification
-  const handleBarcodeSubmit = async () => {
-    const trimmedBarcode = manualCode.trim()
+  const handleBarcodeSubmit = async (codeOverride?: string) => {
+    const rawCode = typeof codeOverride === 'string' ? codeOverride : manualCode
+    const trimmedBarcode = rawCode.trim()
+    if (typeof codeOverride === 'string' && trimmedBarcode) {
+      setManualCode(trimmedBarcode)
+    }
     if (!trimmedBarcode) {
       setPhase('error')
       setErrorMessage('Please enter a valid college barcode.')
@@ -192,7 +196,7 @@ export function ScannerPage() {
           sessionId: activeSessionData.rawSession.id,
           seatId: activeSessionData.rawSession.seat_id,
           seat: activeSessionData.seat,
-          entryTime: activeSessionData.rawSession.entry_time,
+          entryTime: activeSessionData.rawSession.entry_time || activeSessionData.rawSession.created_at,
         })
 
         if (mode === 'entry') {
@@ -376,7 +380,8 @@ export function ScannerPage() {
             isScanning={phase === 'scanning'}
             manualCode={manualCode}
             onManualCodeChange={setManualCode}
-            onManualSubmit={handleBarcodeSubmit}
+            onManualSubmit={() => void handleBarcodeSubmit()}
+            onScanDetected={(decodedText) => void handleBarcodeSubmit(decodedText)}
             registeredStudents={registeredStudents}
             selectedStudentBarcode={selectedStudentBarcode}
             onSelectStudentBarcode={setSelectedStudentBarcode}

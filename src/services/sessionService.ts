@@ -70,7 +70,8 @@ export function mapRowToLibrarySession(
   const seatNumber = seat?.seat_number || '—'
   const section = extractSection(seat?.seat_number, seat?.section)
   const status = mapDatabaseStatusToSessionStatus(row.status)
-  const durationMinutes = calculateDurationMinutes(row.entry_time, row.exit_time)
+  const resolvedEntryTime = row.entry_time || row.created_at || ''
+  const durationMinutes = calculateDurationMinutes(resolvedEntryTime, row.exit_time)
 
   return {
     id: row.id,
@@ -82,8 +83,8 @@ export function mapRowToLibrarySession(
     seat_id: row.seat_id,
     seatNumber,
     section,
-    entryTime: row.entry_time,
-    entry_time: row.entry_time,
+    entryTime: resolvedEntryTime,
+    entry_time: resolvedEntryTime,
     exitTime: row.exit_time ?? undefined,
     exit_time: row.exit_time,
     durationMinutes,
@@ -152,7 +153,7 @@ export async function fetchLibrarySessions(): Promise<LibrarySession[]> {
     .from('library_sessions')
     .select('*')
     .setHeader('Authorization', `Bearer ${session.access_token}`)
-    .order('entry_time', { ascending: false })
+    .order('entry_time', { ascending: false, nullsFirst: false })
 
   if (sessionsError) {
     console.error('[sessionService] Failed to load library_sessions:', sessionsError)
@@ -291,7 +292,7 @@ export async function getActiveSessionForStudent(
     .setHeader('Authorization', `Bearer ${session.access_token}`)
     .eq('student_id', studentId)
     .is('exit_time', null)
-    .order('entry_time', { ascending: false })
+    .order('entry_time', { ascending: false, nullsFirst: false })
     .limit(1)
     .maybeSingle()
 
@@ -505,9 +506,10 @@ export async function completeLibraryExitSession(
   }
 
   const exitTime = new Date().toISOString()
-  const durationMinutes = calculateDurationMinutes(currentSessionRow.entry_time, exitTime)
+  const resolvedEntryTime = currentSessionRow.entry_time || currentSessionRow.created_at || exitTime
+  const durationMinutes = calculateDurationMinutes(resolvedEntryTime, exitTime)
 
-  // Step 1: Update public.library_sessions
+  // Step 1: Update public.library_sessions (only exit_time, status, updated_at — never overwrite entry_time)
   const { data: updatedSessionRow, error: sessionUpdateError } = await supabase
     .from('library_sessions')
     .update({
@@ -602,7 +604,7 @@ export async function fetchRecentScans(limit = 10): Promise<RecentScanRecord[]> 
     .from('library_sessions')
     .select('*')
     .setHeader('Authorization', `Bearer ${session.access_token}`)
-    .order('entry_time', { ascending: false })
+    .order('entry_time', { ascending: false, nullsFirst: false })
     .limit(fetchLimit)
 
   if (sessionsError) {
@@ -680,7 +682,7 @@ export async function fetchRecentScans(limit = 10): Promise<RecentScanRecord[]> 
     const seat = seatMap.get(row.seat_id)
     const isCompleted = row.status === 'completed' || Boolean(row.exit_time)
     const action: 'entry' | 'exit' = isCompleted ? 'exit' : 'entry'
-    const activityTime = isCompleted && row.exit_time ? row.exit_time : row.entry_time
+    const activityTime = isCompleted && row.exit_time ? row.exit_time : (row.entry_time || row.created_at)
 
     return {
       id: row.id,
@@ -721,7 +723,7 @@ export async function fetchStudentSessions(
     .select('*')
     .setHeader('Authorization', `Bearer ${session.access_token}`)
     .eq('student_id', studentId)
-    .order('entry_time', { ascending: false })
+    .order('entry_time', { ascending: false, nullsFirst: false })
 
   if (typeof limit === 'number' && limit > 0) {
     query = query.limit(limit)
