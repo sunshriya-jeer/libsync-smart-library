@@ -1,4 +1,5 @@
 import { BookOpen, Printer, QrCode, ScanBarcode, X } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import type { Student } from '../../types'
 import { Button } from '../ui/Button'
 import { StudentStatusBadge } from './StudentStatusBadge'
@@ -8,35 +9,13 @@ interface StudentQrPreviewModalProps {
   onClose: () => void
 }
 
-const QR_PATTERN = [
-  '111111100101101111111',
-  '100000101110101000001',
-  '101110100011101011101',
-  '101110101101101011101',
-  '101110100110101011101',
-  '100000101011101000001',
-  '111111101010101111111',
-  '000000001101100000000',
-  '110110111011011011101',
-  '001011001100110100010',
-  '111001111011101110111',
-  '010110000101011001100',
-  '101101111110110111001',
-  '000000001011001010110',
-  '111111101101101001011',
-  '100000100011001110100',
-  '101110101110111011101',
-  '101110101001001100110',
-  '101110100111101011011',
-  '100000101010011101100',
-  '111111101101101011101',
-]
-
 export function StudentQrPreviewModal({ student, onClose }: StudentQrPreviewModalProps) {
   if (!student) return null
 
   const studentName = student.fullName || student.full_name || 'Student'
   const studentDisplayId = student.student_id || student.id
+  const qrValue =
+    student.qr_token || student.qrToken || student.college_barcode || studentDisplayId
 
   const handlePrint = () => {
     window.print()
@@ -91,14 +70,17 @@ export function StudentQrPreviewModal({ student, onClose }: StudentQrPreviewModa
             <StudentStatusBadge status={student.status} />
           </div>
 
-          {/* Visual QR Placeholder */}
-          <div
-            className="mx-auto grid aspect-square w-44 grid-cols-[repeat(21,minmax(0,1fr))] gap-0.5 border-4 border-white bg-white p-1 shadow-[0_2px_12px_rgba(15,23,42,0.08)]"
-            aria-label="Visual QR placeholder"
-          >
-            {QR_PATTERN.join('').split('').map((cell, index) => (
-              <span key={index} className={cell === '1' ? 'bg-slate-900' : 'bg-white'} />
-            ))}
+          {/* Dynamic QR Code encoding student's qr_token */}
+          <div className="flex flex-col items-center">
+            <div
+              className="mx-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.08)]"
+              aria-label={`QR code for ${studentName}`}
+            >
+              <QRCodeSVG value={qrValue} size={172} level="M" includeMargin={false} />
+            </div>
+            <p className="mt-2 max-w-[240px] truncate font-mono text-[10px] text-slate-400">
+              QR: {qrValue}
+            </p>
           </div>
 
           {/* Student Profile Info */}
@@ -107,39 +89,35 @@ export function StudentQrPreviewModal({ student, onClose }: StudentQrPreviewModa
             <p className="mt-0.5 font-mono text-xs font-medium text-slate-500">ID: {studentDisplayId}</p>
           </div>
 
-          {/* Department, Year, Division */}
+          {/* Member Status & Contact */}
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-left border border-slate-100 text-xs">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Department</p>
-              <p className="mt-0.5 font-medium text-slate-800 truncate">{student.department}</p>
-            </div>
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Year</p>
-              <p className="mt-0.5 font-medium text-slate-800">{student.year || '—'}</p>
-            </div>
-            {student.division && (
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Division</p>
-                <p className="mt-0.5 font-medium text-slate-800">{student.division}</p>
-              </div>
-            )}
-            <div className={student.division ? '' : 'col-span-2'}>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Status</p>
               <p className="mt-0.5 font-medium capitalize text-slate-800">{student.status}</p>
             </div>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Joined</p>
+              <p className="mt-0.5 font-medium text-slate-800">{student.joinedDate || 'Recently'}</p>
+            </div>
+            {student.email && (
+              <div className="col-span-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Email</p>
+                <p className="mt-0.5 font-medium text-slate-800 truncate">{student.email}</p>
+              </div>
+            )}
           </div>
 
-          {/* Official Identifier: College Barcode */}
+          {/* Official Identifier: Library Barcode */}
           <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-center">
             <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider text-indigo-700">
               <ScanBarcode className="h-3.5 w-3.5" />
-              <span>Official Identifier</span>
+              <span>Library Pass Code</span>
             </div>
             <p className="mt-1 font-mono text-sm font-bold tracking-wider text-slate-900">
               {student.college_barcode || 'Not assigned'}
             </p>
             <p className="mt-1 text-[10px] text-slate-400">
-              Visual preview above • College barcode is the official access credential
+              Visual preview above • Pass code / QR token is used for library check-in
             </p>
           </div>
 

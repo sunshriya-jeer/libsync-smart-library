@@ -23,7 +23,7 @@ ON public.library_reservations
 FOR SELECT
 TO authenticated
 USING (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 );
@@ -34,7 +34,7 @@ ON public.library_reservations
 FOR INSERT
 TO authenticated
 WITH CHECK (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 );
@@ -45,12 +45,12 @@ ON public.library_reservations
 FOR UPDATE
 TO authenticated
 USING (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 )
 WITH CHECK (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 );
@@ -63,7 +63,7 @@ ON public.seats
 FOR UPDATE
 TO authenticated
 USING (
-  is_staff() OR id IN (
+  public.is_staff() OR id IN (
     SELECT seat_id FROM public.library_reservations
     WHERE student_id IN (
       SELECT id FROM public.students WHERE profile_id = auth.uid()
@@ -74,7 +74,7 @@ USING (
 WITH CHECK (
   status IN ('free', 'occupied', 'reserved', 'maintenance')
   AND (
-    is_staff() OR id IN (
+    public.is_staff() OR id IN (
       SELECT seat_id FROM public.library_reservations
       WHERE student_id IN (
         SELECT id FROM public.students WHERE profile_id = auth.uid()
@@ -112,7 +112,7 @@ BEGIN
   END IF;
 
   -- 2. Authorization check: caller must be staff or the student whose profile matches p_student_id
-  IF is_staff() THEN
+  IF public.is_staff() THEN
     v_is_authorized := true;
   ELSIF EXISTS (SELECT 1 FROM public.students WHERE id = p_student_id AND profile_id = v_caller_id) THEN
     v_is_authorized := true;
@@ -249,7 +249,7 @@ BEGIN
     );
   END IF;
 
-  IF v_res.student_id <> p_student_id AND NOT is_staff() THEN
+  IF v_res.student_id <> p_student_id AND NOT public.is_staff() THEN
     RETURN jsonb_build_object(
       'success', false,
       'code', 'FORBIDDEN',

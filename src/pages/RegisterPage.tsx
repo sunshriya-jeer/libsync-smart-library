@@ -169,7 +169,7 @@ export function RegisterPage() {
 
               {/* Email */}
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                Institutional Email <span className="text-rose-500">*</span>
+                Email <span className="text-rose-500">*</span>
                 <span className="relative mt-1.5 block">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -177,17 +177,17 @@ export function RegisterPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    autoComplete="email"
+                    autoComplete="off"
                     className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs sm:text-sm text-slate-900 outline-hidden transition-colors placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                    placeholder="student@campus.edu"
+                    placeholder="member@example.com"
                   />
                 </span>
               </label>
 
-              {/* Student ID & College Barcode Grid */}
+              {/* Member ID & Library Barcode Grid */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                  Student ID / PRN <span className="text-rose-500">*</span>
+                  Student / Member ID <span className="text-rose-500">*</span>
                   <span className="relative mt-1.5 block">
                     <IdCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -196,13 +196,13 @@ export function RegisterPage() {
                       onChange={(e) => setStudentId(e.target.value)}
                       required
                       className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs sm:text-sm font-mono text-slate-900 outline-hidden transition-colors placeholder:text-slate-400 placeholder:font-sans focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      placeholder="STU-2026-XXXX"
+                      placeholder="MEM-2026-XXXX"
                     />
                   </span>
                 </label>
 
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                  College Barcode <span className="text-rose-500">*</span>
+                  Library Barcode / Pass Code <span className="text-rose-500">*</span>
                   <span className="relative mt-1.5 block">
                     <ScanBarcode className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -211,13 +211,13 @@ export function RegisterPage() {
                       onChange={(e) => setCollegeBarcode(e.target.value)}
                       required
                       className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs sm:text-sm font-mono text-slate-900 outline-hidden transition-colors placeholder:text-slate-400 placeholder:font-sans focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      placeholder="Card barcode number"
+                      placeholder="LIB-XXXXXXXX"
                     />
                   </span>
                 </label>
               </div>
               <p className="text-[11px] text-slate-400">
-                The College Barcode is printed on your physical college ID card issued during admission.
+                Enter the Student / Member ID and Library Barcode / Pass Code provided by your library.
               </p>
 
               {/* Password & Confirm Password */}

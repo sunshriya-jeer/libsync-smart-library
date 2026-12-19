@@ -27,7 +27,7 @@ export function LoginPage() {
     if (profile?.role === 'student') {
       return <Navigate to="/student" replace />
     }
-    if (profile?.role === 'admin' || profile?.role === 'librarian') {
+    if (profile?.role === 'super_admin' || profile?.role === 'admin' || profile?.role === 'librarian') {
       return <Navigate to="/" replace />
     }
   }
@@ -138,11 +138,19 @@ export function LoginPage() {
             </button>
 
             {!isForgotPassword && (
-              <div className="pt-2 text-center text-xs text-slate-500 border-t border-slate-100">
-                New student?{' '}
-                <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
-                  Create your library account
-                </Link>
+              <div className="space-y-1.5 pt-2 text-center text-xs text-slate-500 border-t border-slate-100">
+                <div>
+                  New student?{' '}
+                  <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
+                    Create your library account
+                  </Link>
+                </div>
+                <div>
+                  Interested in LibSync for your college?{' '}
+                  <Link to="/book-demo" className="font-semibold text-indigo-600 hover:text-indigo-700">
+                    Book a Demo
+                  </Link>
+                </div>
               </div>
             )}
           </form>

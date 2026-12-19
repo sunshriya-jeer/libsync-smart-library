@@ -39,8 +39,6 @@ export function StudentsPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const searchQuery = searchParams.get('search') ?? searchParams.get('q') ?? ''
-  const [department, setDepartment] = useState('All Departments')
-  const [year, setYear] = useState('All Years')
   const [status, setStatus] = useState('All Statuses')
   const [formOpen, setFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
@@ -163,41 +161,32 @@ export function StudentsPage() {
   const visibleStudents = students.filter((student) => {
     const studentId = [student.student_id, student.studentId, student.id].filter(Boolean).join(' ')
     const fullName = [student.fullName, student.full_name].filter(Boolean).join(' ')
-    const departmentVal = student.department || ''
     const emailVal = student.email || ''
+    const phoneVal = student.phone || ''
     const collegeBarcode = student.college_barcode || ''
 
     const matchesSearch =
       !normalizedQuery ||
       studentId.toLowerCase().includes(normalizedQuery) ||
       fullName.toLowerCase().includes(normalizedQuery) ||
-      departmentVal.toLowerCase().includes(normalizedQuery) ||
       emailVal.toLowerCase().includes(normalizedQuery) ||
+      phoneVal.toLowerCase().includes(normalizedQuery) ||
       collegeBarcode.toLowerCase().includes(normalizedQuery)
 
-    const matchesDepartment =
-      department === 'All Departments' ||
-      (student.department && student.department.trim().toLowerCase() === department.trim().toLowerCase())
-    const matchesYear =
-      year === 'All Years' ||
-      student.year === year ||
-      String(student.year).trim().toLowerCase() === year.trim().toLowerCase()
     const matchesStatus =
       status === 'All Statuses' ||
       student.status === status ||
       student.status?.toLowerCase() === status.toLowerCase()
 
-    return matchesSearch && matchesDepartment && matchesYear && matchesStatus
+    return matchesSearch && matchesStatus
   })
 
   const activeCount = students.filter((student) => student.status === 'active').length
   const inactiveCount = students.filter((student) => student.status === 'inactive').length
-  const isFiltered = Boolean(searchQuery || department !== 'All Departments' || year !== 'All Years' || status !== 'All Statuses')
+  const isFiltered = Boolean(searchQuery || status !== 'All Statuses')
 
   const clearFilters = () => {
     handleSearchChange('')
-    setDepartment('All Departments')
-    setYear('All Years')
     setStatus('All Statuses')
   }
 
@@ -215,10 +204,8 @@ export function StudentsPage() {
     if (editingStudent) {
       const updated = await updateStudent(editingStudent.id, {
         full_name: data.full_name,
-        department: data.department,
-        year: data.year,
-        division: data.division,
         email: data.email,
+        phone: data.phone,
         college_barcode: data.college_barcode,
       })
       setStudents((currentStudents) =>
@@ -228,10 +215,8 @@ export function StudentsPage() {
       const created = await createStudent({
         student_id: data.student_id,
         full_name: data.full_name,
-        department: data.department,
-        year: data.year,
-        division: data.division,
         email: data.email,
+        phone: data.phone,
         college_barcode: data.college_barcode,
       })
       setStudents((currentStudents) => [created, ...currentStudents])
@@ -295,10 +280,6 @@ export function StudentsPage() {
       <StudentFilters
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
-        department={department}
-        onDepartmentChange={setDepartment}
-        year={year}
-        onYearChange={setYear}
         status={status}
         onStatusChange={setStatus}
         onResetFilters={clearFilters}
@@ -323,10 +304,10 @@ export function StudentsPage() {
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="px-6 py-3">Student</th>
-                    <th className="px-4 py-3">Student ID</th>
-                    <th className="px-4 py-3">Department</th>
-                    <th className="px-4 py-3">Division</th>
+                    <th className="px-6 py-3">Member / Student</th>
+                    <th className="px-4 py-3">Member ID</th>
+                    <th className="px-4 py-3">Barcode</th>
+                    <th className="px-4 py-3">Mobile</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-6 py-3 text-right">Actions</th>
                   </tr>
@@ -406,8 +387,8 @@ function StudentTableRow({ student, onView, onEdit, onQr, onToggle }: StudentAct
         <div className="mt-0.5 text-xs text-slate-400">{student.email || 'No email provided'}</div>
       </td>
       <td className="px-4 py-3.5 font-mono text-xs text-slate-600">{displayId}</td>
-      <td className="px-4 py-3.5 text-xs text-slate-600">{student.department}</td>
-      <td className="px-4 py-3.5 text-xs text-slate-600">{student.division || '—'}</td>
+      <td className="px-4 py-3.5 font-mono text-xs text-slate-600">{student.college_barcode || '—'}</td>
+      <td className="px-4 py-3.5 text-xs text-slate-600">{student.phone || '—'}</td>
       <td className="px-4 py-3.5"><StudentStatusBadge status={student.status} /></td>
       <td className="px-6 py-3.5"><ActionButtons student={student} onView={onView} onEdit={onEdit} onQr={onQr} onToggle={onToggle} /></td>
     </tr>
@@ -421,18 +402,18 @@ function StudentMobileCard({ student, onView, onEdit, onQr, onToggle }: StudentA
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold text-slate-900">{student.fullName || student.full_name}</p>
-          <p className="mt-0.5 truncate text-xs text-slate-500">{student.email || 'No email provided'}</p>
+          <p className="mt-0.5 truncate text-xs text-slate-500">{student.email || student.phone || 'No contact provided'}</p>
         </div>
         <StudentStatusBadge status={student.status} />
       </div>
       <div className="grid grid-cols-2 gap-3 text-xs">
         <div>
-          <p className="uppercase tracking-wider text-slate-400">Student ID</p>
+          <p className="uppercase tracking-wider text-slate-400">Member ID</p>
           <p className="mt-1 font-mono text-slate-700">{displayId}</p>
         </div>
         <div>
-          <p className="uppercase tracking-wider text-slate-400">Program</p>
-          <p className="mt-1 truncate text-slate-700">{student.department}</p>
+          <p className="uppercase tracking-wider text-slate-400">Barcode</p>
+          <p className="mt-1 truncate font-mono text-slate-700">{student.college_barcode || '—'}</p>
         </div>
       </div>
       <ActionButtons student={student} onView={onView} onEdit={onEdit} onQr={onQr} onToggle={onToggle} />

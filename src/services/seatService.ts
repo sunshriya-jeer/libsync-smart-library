@@ -1,7 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { HACKATHON_EVALUATION_MODE } from '../config/evaluationMode'
-import { evaluationStore } from './evaluationStore'
 import type { LibrarySeat, LibrarySeatStatus, SeatRow } from '../types'
 
 /**
@@ -65,7 +63,7 @@ export function mapRowToSeat(row: SeatRow): LibrarySeat {
  * Verifies that a valid, real Supabase authenticated session exists.
  * Rejects mock sessions or unauthenticated access before database calls.
  */
-async function getAuthenticatedSession(): Promise<Session | null> {
+async function getAuthenticatedSession(): Promise<Session> {
   const {
     data: { session },
     error,
@@ -76,13 +74,8 @@ async function getAuthenticatedSession(): Promise<Session | null> {
     !session ||
     !session.access_token ||
     session.access_token === 'mock-token' ||
-    session.access_token === 'eval-token' ||
-    session.user?.id?.startsWith('mock-') ||
-    session.user?.id?.startsWith('eval-')
+    session.user?.id?.startsWith('mock-')
   ) {
-    if (HACKATHON_EVALUATION_MODE) {
-      return null
-    }
     throw new Error('Authentication required. Please sign in with an authenticated library account.')
   }
 
@@ -110,7 +103,6 @@ function handleDatabaseError(
  */
 export async function fetchSeats(): Promise<LibrarySeat[]> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.fetchSeats()
 
   const { data, error } = await supabase
     .from('seats')
@@ -192,7 +184,6 @@ export async function fetchSeats(): Promise<LibrarySeat[]> {
  */
 export async function fetchFreeSeats(): Promise<LibrarySeat[]> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.fetchFreeSeats()
 
   const { data, error } = await supabase
     .from('seats')
@@ -221,7 +212,6 @@ export async function updateSeatStatus(
   newStatus: LibrarySeatStatus
 ): Promise<LibrarySeat> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.updateSeatStatus(id, newStatus)
   const dbStatus = mapSeatStatusToDatabaseStatus(newStatus)
 
   const { data, error } = await supabase

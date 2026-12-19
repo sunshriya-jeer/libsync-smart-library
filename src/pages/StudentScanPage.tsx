@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { QrCode, CheckCircle2, ShieldCheck, RefreshCw, Smartphone } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { useAuth } from '../hooks/useAuth'
 import { fetchCurrentStudent } from '../services/studentService'
 import type { Student } from '../types'
@@ -29,9 +30,9 @@ export function StudentScanPage() {
   }, [])
 
   const studentName = student?.fullName || student?.full_name || profile?.full_name || session?.user.email?.split('@')[0] || 'Student'
-  const qrTokenDisplay = student?.qr_token || 'LIB-PASS-SYNC'
+  const qrTokenDisplay = student?.qr_token || student?.qrToken || ''
   const studentIdDisplay = student?.student_id || 'STU-2026'
-  const collegeBarcodeDisplay = student?.college_barcode || 'Physical Card Barcode'
+  const collegeBarcodeDisplay = student?.college_barcode || 'Not assigned'
 
   const handleSimulateScan = () => {
     setIsScanning(true)
@@ -70,12 +71,16 @@ export function StudentScanPage() {
 
         <CardContent className="p-6 sm:p-8 flex flex-col items-center text-center space-y-6">
           {/* QR Container */}
-          <div className="relative p-6 bg-white border-2 border-dashed border-indigo-200 rounded-3xl shadow-xs">
-            <div className="w-48 h-48 sm:w-56 sm:h-56 bg-slate-900 rounded-2xl flex flex-col items-center justify-center p-4 text-white">
-              <QrCode className="w-full h-full text-white" />
+          <div className="relative p-5 bg-white border-2 border-dashed border-indigo-200 rounded-3xl shadow-xs">
+            <div className="w-48 h-48 sm:w-52 sm:h-52 bg-white rounded-2xl flex items-center justify-center p-2">
+              {qrTokenDisplay ? (
+                <QRCodeSVG value={qrTokenDisplay} size={184} level="M" includeMargin={false} />
+              ) : (
+                <QrCode className="w-24 h-24 text-slate-300" />
+              )}
             </div>
             <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-white px-3 py-0.5 rounded-full border border-indigo-100 text-[10px] font-mono font-semibold text-indigo-600 shadow-2xs max-w-[220px] truncate">
-              TOKEN #{qrTokenDisplay}
+              {qrTokenDisplay ? `TOKEN #${qrTokenDisplay}` : 'Loading token...'}
             </div>
           </div>
 

@@ -23,7 +23,7 @@ ON public.library_sessions
 FOR SELECT
 TO authenticated
 USING (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 );
@@ -35,7 +35,7 @@ ON public.library_sessions
 FOR INSERT
 TO authenticated
 WITH CHECK (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 );
@@ -47,12 +47,12 @@ ON public.library_sessions
 FOR UPDATE
 TO authenticated
 USING (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 )
 WITH CHECK (
-  is_staff() OR student_id IN (
+  public.is_staff() OR student_id IN (
     SELECT id FROM public.students WHERE profile_id = auth.uid()
   )
 );

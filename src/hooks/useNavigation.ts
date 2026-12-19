@@ -17,6 +17,8 @@ export function useCurrentRoute() {
         return 'Sessions'
       case '/reports':
         return 'Reports & Analytics'
+      case '/librarians':
+        return 'Librarians'
       case '/settings':
         return 'Settings'
       case '/student':

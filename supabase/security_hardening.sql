@@ -18,7 +18,7 @@ AS $$
 BEGIN
   -- If the role is being altered, check caller authority
   IF NEW.role IS DISTINCT FROM OLD.role THEN
-    IF NOT is_staff() THEN
+    IF NOT public.is_staff() THEN
       RAISE EXCEPTION 'Unauthorized: You are not permitted to change your account role.';
     END IF;
   END IF;
@@ -40,10 +40,10 @@ ON public.profiles
 FOR UPDATE
 TO authenticated
 USING (
-  auth.uid() = id OR is_staff()
+  auth.uid() = id OR public.is_staff()
 )
 WITH CHECK (
-  auth.uid() = id OR is_staff()
+  auth.uid() = id OR public.is_staff()
 );
 
 -- ------------------------------------------------------------------------------

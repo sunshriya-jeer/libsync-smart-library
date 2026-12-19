@@ -5,6 +5,9 @@ import { StudentLayout } from './components/layout/StudentLayout'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { BookDemoPage } from './pages/BookDemoPage'
+import { AcceptInvitationPage } from './pages/AcceptInvitationPage'
+import { OwnerPortalPage } from './pages/OwnerPortalPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LibrarianDashboardPage } from './pages/LibrarianDashboardPage'
 import { StudentsPage } from './pages/StudentsPage'
@@ -12,6 +15,7 @@ import { SeatsPage } from './pages/SeatsPage'
 import { ScannerPage } from './pages/ScannerPage'
 import { SessionsPage } from './pages/SessionsPage'
 import { ReportsPage } from './pages/ReportsPage'
+import { LibrariansPage } from './pages/LibrariansPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StudentDashboardPage } from './pages/StudentDashboardPage'
 import { StudentScanPage } from './pages/StudentScanPage'
@@ -28,19 +32,26 @@ export function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/signup" element={<Navigate to="/register" replace />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/book-demo" element={<BookDemoPage />} />
+          <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
 
-          {/* Admin & Librarian Operational Experience */}
-          <Route element={<ProtectedRoute allowedRoles={['admin', 'librarian']} />}>
+          {/* Owner, Admin & Librarian Portal Shell */}
+          <Route element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'librarian']} />}>
             <Route path="/" element={<AppLayout />}>
               <Route index element={<DashboardDispatcher />} />
-              <Route path="students" element={<StudentsPage />} />
-              <Route path="seats" element={<SeatsPage />} />
-              <Route path="scanner" element={<ScannerPage />} />
-              <Route path="sessions" element={<SessionsPage />} />
-              <Route path="reports" element={<ReportsPage />} />
 
-              {/* Admin-only Protected Route */}
+              {/* Admin & Librarian Tenant Operational Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['admin', 'librarian']} />}>
+                <Route path="students" element={<StudentsPage />} />
+                <Route path="seats" element={<SeatsPage />} />
+                <Route path="scanner" element={<ScannerPage />} />
+                <Route path="sessions" element={<SessionsPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+              </Route>
+
+              {/* Admin-only Protected Routes */}
               <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+                <Route path="librarians" element={<LibrariansPage />} />
                 <Route path="settings" element={<SettingsPage />} />
               </Route>
             </Route>
@@ -66,6 +77,9 @@ export function App() {
 
 function DashboardDispatcher() {
   const { profile } = useAuth()
+  if (profile?.role === 'super_admin') {
+    return <OwnerPortalPage />
+  }
   if (profile?.role === 'student') {
     return <Navigate to="/student" replace />
   }
@@ -86,11 +100,14 @@ function ProtectedRoute({ allowedRoles }: { allowedRoles?: AuthRole[] }) {
     return <Navigate to="/login" replace />
   }
 
-  if (allowedRoles && profile?.role && !allowedRoles.includes(profile.role)) {
-    if (profile.role === 'student') {
+  if (allowedRoles && (!profile?.role || !allowedRoles.includes(profile.role))) {
+    if (profile?.role === 'student') {
       return <Navigate to="/student" replace />
     }
-    return <Navigate to="/" replace />
+    if (profile?.role === 'super_admin' || profile?.role === 'admin' || profile?.role === 'librarian') {
+      return <Navigate to="/" replace />
+    }
+    return <Navigate to="/login" replace />
   }
 
   return <Outlet />

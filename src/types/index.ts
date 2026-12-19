@@ -94,6 +94,7 @@ export interface Student {
   fullName: string
   full_name?: string
   email: string
+  phone?: string | null
   department: string
   year?: string
   division?: string | null
@@ -115,6 +116,7 @@ export interface StudentRow {
   year: number
   division: string | null
   email: string | null
+  phone?: string | null
   qr_token: string
   status: string
   created_at: string

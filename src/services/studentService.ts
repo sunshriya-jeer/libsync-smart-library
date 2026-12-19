@@ -1,7 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { HACKATHON_EVALUATION_MODE } from '../config/evaluationMode'
-import { evaluationStore } from './evaluationStore'
 import { formatIstMonthYear } from '../utils/dateUtils'
 import type { Student, StudentRow, StudentStatus } from '../types'
 
@@ -40,6 +38,7 @@ export function mapRowToStudent(row: StudentRow): Student {
     fullName: row.full_name,
     full_name: row.full_name,
     email: row.email ?? '',
+    phone: row.phone ?? null,
     department: row.department,
     year: formatYearFromNumber(row.year),
     division: row.division ?? 'Div A',
@@ -60,7 +59,7 @@ export function mapRowToStudent(row: StudentRow): Student {
  * Verifies that a valid, real Supabase authenticated session exists.
  * Rejects mock sessions or unauthenticated access before database calls.
  */
-async function getAuthenticatedSession(): Promise<Session | null> {
+async function getAuthenticatedSession(): Promise<Session> {
   const {
     data: { session },
     error,
@@ -71,13 +70,8 @@ async function getAuthenticatedSession(): Promise<Session | null> {
     !session ||
     !session.access_token ||
     session.access_token === 'mock-token' ||
-    session.access_token === 'eval-token' ||
-    session.user?.id?.startsWith('mock-') ||
-    session.user?.id?.startsWith('eval-')
+    session.user?.id?.startsWith('mock-')
   ) {
-    if (HACKATHON_EVALUATION_MODE) {
-      return null
-    }
     throw new Error('Authentication required. Please sign in with an authenticated library account.')
   }
 
@@ -113,21 +107,23 @@ function handleDatabaseError(
 }
 
 export interface CreateStudentInput {
-  student_id: string
+  student_id?: string
   full_name: string
-  department: string
-  year: number
+  department?: string
+  year?: number
   division?: string | null
   email?: string | null
+  phone?: string | null
   college_barcode?: string | null
 }
 
 export interface UpdateStudentInput {
   full_name: string
-  department: string
-  year: number
+  department?: string
+  year?: number
   division?: string | null
   email?: string | null
+  phone?: string | null
   college_barcode?: string | null
 }
 
@@ -136,7 +132,6 @@ export interface UpdateStudentInput {
  */
 export async function fetchStudents(): Promise<Student[]> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.fetchStudents()
 
   const { data, error } = await supabase
     .from('students')
@@ -151,36 +146,53 @@ export async function fetchStudents(): Promise<Student[]> {
   return ((data ?? []) as StudentRow[]).map(mapRowToStudent)
 }
 
+function generateUniqueIdentifier(prefix: string): string {
+  const randomSuffix =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()
+      : `${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+  return `${prefix}-${new Date().getFullYear()}-${randomSuffix}`
+}
+
 /**
- * Register a new student in public.students using the authenticated session.
- * Generates a temporary unique qr_token to satisfy NOT NULL constraint.
+ * Register a new student/member in public.students using the authenticated session.
+ * Auto-generates unique qr_token, student_id (if blank), and barcode (if blank).
  */
 export async function createStudent(input: CreateStudentInput): Promise<Student> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.createStudent(input)
 
   const tempQrToken =
     typeof crypto !== 'undefined' && crypto.randomUUID
       ? `qr-${crypto.randomUUID()}`
       : `qr-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
-  const collegeBarcode = input.college_barcode?.trim() || null
+  const studentId = input.student_id?.trim() || generateUniqueIdentifier('MEM')
+  const collegeBarcode = input.college_barcode?.trim() || generateUniqueIdentifier('LIB')
   const email = input.email?.trim() || null
+  const phone = input.phone?.trim() || null
   const division = input.division?.trim() || null
+  const department = input.department?.trim() || 'General'
+  const year = input.year && input.year >= 1 && input.year <= 6 ? input.year : 1
+
+  const insertPayload: Record<string, unknown> = {
+    student_id: studentId,
+    full_name: input.full_name.trim(),
+    department,
+    year,
+    division,
+    email,
+    qr_token: tempQrToken,
+    college_barcode: collegeBarcode,
+    status: 'active',
+  }
+
+  if (phone !== null) {
+    insertPayload.phone = phone
+  }
 
   const { data, error } = await supabase
     .from('students')
-    .insert({
-      student_id: input.student_id.trim(),
-      full_name: input.full_name.trim(),
-      department: input.department.trim(),
-      year: input.year,
-      division,
-      email,
-      qr_token: tempQrToken,
-      college_barcode: collegeBarcode,
-      status: 'active',
-    })
+    .insert(insertPayload)
     .setHeader('Authorization', `Bearer ${session.access_token}`)
     .select()
     .single()
@@ -193,28 +205,39 @@ export async function createStudent(input: CreateStudentInput): Promise<Student>
 }
 
 /**
- * Update an existing student in public.students using the authenticated session.
+ * Update an existing student/member in public.students using the authenticated session.
  * student_id is preserved and not updated.
  */
 export async function updateStudent(id: string, input: UpdateStudentInput): Promise<Student> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.updateStudent(id, input)
 
   const collegeBarcode = input.college_barcode?.trim() || null
   const email = input.email?.trim() || null
-  const division = input.division?.trim() || null
+  const phone = input.phone?.trim() || null
+
+  const updatePayload: Record<string, unknown> = {
+    full_name: input.full_name.trim(),
+    email,
+    college_barcode: collegeBarcode,
+    updated_at: new Date().toISOString(),
+  }
+
+  if (input.department !== undefined) {
+    updatePayload.department = input.department.trim() || 'General'
+  }
+  if (input.year !== undefined) {
+    updatePayload.year = input.year >= 1 && input.year <= 6 ? input.year : 1
+  }
+  if (input.division !== undefined) {
+    updatePayload.division = input.division?.trim() || null
+  }
+  if (input.phone !== undefined) {
+    updatePayload.phone = phone
+  }
 
   const { data, error } = await supabase
     .from('students')
-    .update({
-      full_name: input.full_name.trim(),
-      department: input.department.trim(),
-      year: input.year,
-      division,
-      email,
-      college_barcode: collegeBarcode,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updatePayload)
     .setHeader('Authorization', `Bearer ${session.access_token}`)
     .eq('id', id)
     .select()
@@ -232,7 +255,6 @@ export async function updateStudent(id: string, input: UpdateStudentInput): Prom
  */
 export async function updateStudentStatus(id: string, status: StudentStatus): Promise<Student> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.updateStudentStatus(id, status)
 
   const { data, error } = await supabase
     .from('students')
@@ -266,7 +288,6 @@ export interface LinkStudentResult {
  */
 export async function fetchCurrentStudent(): Promise<Student | null> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.fetchCurrentStudent()
 
   const { data, error } = await supabase
     .from('students')

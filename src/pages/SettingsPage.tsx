@@ -30,7 +30,11 @@ export function SettingsPage() {
 
   const realEmail = session?.user?.email || ''
   const realRole = profile?.role
-    ? (profile.role === 'librarian' ? 'Librarian' : 'Administrator')
+    ? profile.role === 'librarian'
+      ? 'Librarian'
+      : profile.role === 'super_admin'
+        ? 'Super Admin'
+        : 'Administrator'
     : (session?.user?.user_metadata?.role
         ? (session.user.user_metadata.role.charAt(0).toUpperCase() + session.user.user_metadata.role.slice(1))
         : 'Administrator')

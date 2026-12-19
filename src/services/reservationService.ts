@@ -1,7 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { HACKATHON_EVALUATION_MODE } from '../config/evaluationMode'
-import { evaluationStore } from './evaluationStore'
 import type {
   LibraryReservation,
   LibraryReservationRow,
@@ -12,7 +10,7 @@ import { extractSection } from './sessionService'
 /**
  * Verifies that a valid, real Supabase authenticated session exists.
  */
-async function getAuthenticatedSession(): Promise<Session | null> {
+async function getAuthenticatedSession(): Promise<Session> {
   const {
     data: { session },
     error,
@@ -23,13 +21,8 @@ async function getAuthenticatedSession(): Promise<Session | null> {
     !session ||
     !session.access_token ||
     session.access_token === 'mock-token' ||
-    session.access_token === 'eval-token' ||
-    session.user?.id?.startsWith('mock-') ||
-    session.user?.id?.startsWith('eval-')
+    session.user?.id?.startsWith('mock-')
   ) {
-    if (HACKATHON_EVALUATION_MODE) {
-      return null
-    }
     throw new Error('Authentication required. Please sign in with an authenticated library account.')
   }
 
@@ -70,7 +63,6 @@ export async function fetchActiveStudentReservation(
   studentId: string
 ): Promise<LibraryReservation | null> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.fetchActiveStudentReservation(studentId)
 
   const { data: rows, error } = await supabase
     .from('library_reservations')
@@ -132,7 +124,6 @@ export async function createStudentReservation(
   seatId: string
 ): Promise<LibraryReservation> {
   const session = await getAuthenticatedSession()
-  if (!session) return evaluationStore.createStudentReservation(studentId, seatId)
 
   // 1. Attempt atomic RPC first
   try {
@@ -277,10 +268,6 @@ export async function cancelStudentReservation(
   seatId?: string
 ): Promise<void> {
   const session = await getAuthenticatedSession()
-  if (!session) {
-    evaluationStore.cancelStudentReservation(reservationId)
-    return
-  }
 
   // 1. Try atomic RPC first
   try {
@@ -331,53 +318,31 @@ export async function cancelStudentReservation(
 
 /**
  * Marks an expired reservation as 'expired' and resets the seat to 'free'.
+ * Requires the atomic RPC `expire_student_seat_reservation` (never bypasses via direct REST update).
  */
 export async function expireReservation(
   reservationId: string,
   seatId?: string
 ): Promise<void> {
-  const session = await getAuthenticatedSession()
-  if (!session) {
-    evaluationStore.expireReservation(reservationId)
-    return
-  }
+  void seatId
+  await getAuthenticatedSession()
 
-  // 1. Try atomic RPC first
-  try {
-    const { data: rpcData, error: rpcError } = await supabase.rpc(
-      'expire_student_seat_reservation',
-      {
-        p_reservation_id: reservationId,
-      }
-    )
-
-    if (!rpcError && rpcData?.success) {
-      return
+  const { data: rpcData, error: rpcError } = await supabase.rpc(
+    'expire_student_seat_reservation',
+    {
+      p_reservation_id: reservationId,
     }
-  } catch {
-    // Fall back to direct queries
+  )
+
+  if (rpcError) {
+    throw new Error(
+      rpcError.message || 'Unable to expire the reservation. Please try again.'
+    )
   }
 
-  // 2. Direct fallback
-  const nowIso = new Date().toISOString()
-  await supabase
-    .from('library_reservations')
-    .update({
-      status: 'expired',
-    })
-    .setHeader('Authorization', `Bearer ${session.access_token}`)
-    .eq('id', reservationId)
-
-  if (seatId) {
-    await supabase
-      .from('seats')
-      .update({
-        status: 'free',
-        updated_at: nowIso,
-      })
-      .setHeader('Authorization', `Bearer ${session.access_token}`)
-      .eq('id', seatId)
-      .eq('status', 'reserved')
+  const result = rpcData as { success?: boolean; error?: string } | null
+  if (!result?.success) {
+    throw new Error(result?.error || 'Unable to expire the reservation.')
   }
 }
 
@@ -390,10 +355,6 @@ export async function fulfillStudentReservation(
   seatId: string
 ): Promise<void> {
   const session = await getAuthenticatedSession()
-  if (!session) {
-    evaluationStore.fulfillStudentReservation(reservationId)
-    return
-  }
   const nowIso = new Date().toISOString()
 
   const { error } = await supabase

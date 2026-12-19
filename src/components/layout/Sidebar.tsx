@@ -11,6 +11,12 @@ import {
   LogOut,
   Sparkles,
   BookOpenCheck,
+  MessageSquare,
+  CreditCard,
+  ClipboardCheck,
+  KeyRound,
+  Building2,
+  UserCheck,
 } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
@@ -60,11 +66,26 @@ const NAV_LINKS = [
     badge: undefined,
   },
   {
+    name: 'Librarians',
+    path: '/librarians',
+    icon: UserCheck,
+    badge: undefined,
+  },
+  {
     name: 'Settings',
     path: '/settings',
     icon: Settings,
     badge: undefined,
   },
+]
+
+const OWNER_NAV_LINKS = [
+  { name: 'Overview', path: '/?section=overview', icon: LayoutDashboard },
+  { name: 'Demo Requests', path: '/?section=requests', icon: MessageSquare },
+  { name: 'Payment Tracking', path: '/?section=payments', icon: CreditCard },
+  { name: 'Approvals', path: '/?section=approvals', icon: ClipboardCheck },
+  { name: 'Onboarding', path: '/?section=onboarding', icon: KeyRound },
+  { name: 'Institutions', path: '/?section=institutions', icon: Building2 },
 ]
 
 export function Sidebar({ className, onNavigate }: SidebarProps) {
@@ -86,12 +107,18 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
     navigate('/login', { replace: true })
   }
 
-  const roleNavLinks = NAV_LINKS.filter((item) => {
-    if (item.path === '/settings' && profile?.role !== 'admin') {
-      return false
-    }
-    return true
-  })
+  const roleNavLinks =
+    profile?.role === 'super_admin'
+      ? OWNER_NAV_LINKS.map((item) => ({ ...item, badge: undefined, badgeVariant: undefined }))
+      : NAV_LINKS.filter((item) => {
+          if (
+            (item.path === '/settings' || item.path === '/librarians') &&
+            profile?.role !== 'admin'
+          ) {
+            return false
+          }
+          return true
+        })
 
   return (
     <aside
@@ -112,7 +139,11 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                 LibSync
               </span>
               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 uppercase">
-                {profile?.role === 'librarian' ? 'Ops' : 'Admin'}
+                {profile?.role === 'librarian'
+                  ? 'Ops'
+                  : profile?.role === 'super_admin'
+                    ? 'Super'
+                    : 'Admin'}
               </span>
             </div>
             <p className="text-[11px] font-medium text-slate-400 tracking-tight truncate mt-0.5">

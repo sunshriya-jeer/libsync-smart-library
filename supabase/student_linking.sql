@@ -120,7 +120,7 @@ ON public.students
 FOR SELECT
 TO authenticated
 USING (
-  is_staff() OR profile_id = auth.uid()
+  public.is_staff() OR profile_id = auth.uid()
 );
 
 -- NOTE: Keep existing staff-only INSERT/UPDATE/DELETE policies on public.students intact.
@@ -135,7 +135,7 @@ ON public.profiles
 FOR SELECT
 TO authenticated
 USING (
-  auth.uid() = id OR is_staff()
+  auth.uid() = id OR public.is_staff()
 );
 
 DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
@@ -156,7 +156,7 @@ SET search_path = public
 AS $$
 BEGIN
   IF NEW.role IS DISTINCT FROM OLD.role THEN
-    IF NOT is_staff() THEN
+    IF NOT public.is_staff() THEN
       RAISE EXCEPTION 'Unauthorized: You are not permitted to change your account role.';
     END IF;
   END IF;
@@ -177,8 +177,8 @@ ON public.profiles
 FOR UPDATE
 TO authenticated
 USING (
-  auth.uid() = id OR is_staff()
+  auth.uid() = id OR public.is_staff()
 )
 WITH CHECK (
-  auth.uid() = id OR is_staff()
+  auth.uid() = id OR public.is_staff()
 );
